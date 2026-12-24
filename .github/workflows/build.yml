@@ -1,0 +1,51 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Test
+        run: go vet ./... && go test -v ./...
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go run ./tools/icon
+          windres -i app.rc -o rsrc_windows_amd64.syso -O coff
+          go build -trimpath -ldflags "-s -w -H windowsgui" -o "GTA Hotkey Manager.exe" .
+      - name: Start it once
+        shell: pwsh
+        run: |
+          $env:HKM_TEST = "1"
+          $p = Start-Process -FilePath ".\GTA Hotkey Manager.exe" -RedirectStandardOutput url.txt -PassThru
+          for ($i = 0; $i -lt 30 -and -not (Get-Content url.txt -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          $url = (Get-Content url.txt | Select-Object -First 1).Trim()
+          $page = Invoke-WebRequest $url -UseBasicParsing
+          Stop-Process -Id $p.Id -Force
+          if ($page.Content -notmatch "<title>GTA Hotkey Manager</title>") { throw "the window's page didn't load" }
+          (Get-Item ".\GTA Hotkey Manager.exe").VersionInfo | Format-List ProductName, ProductVersion
+      - name: Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(sed -n 's/^const version = "\(.*\)"/\1/p' main.go)"
+          if gh release view "$v" >/dev/null 2>&1; then echo "$v is already released"; exit 0; fi
+          cp README.md README.txt
+          7z a -tzip GTA-Hotkey-Manager.zip "GTA Hotkey Manager.exe" README.txt LICENSE
+          printf 'Download **GTA-Hotkey-Manager.zip**, unzip it and double-click the .exe. There is nothing to install.\n\nWindows may say "unknown publisher", because the program is not signed. It was built by GitHub from the code in this repository.\n\nSHA-256 of the zip: `%s`\n' "$(sha256sum GTA-Hotkey-Manager.zip | cut -d' ' -f1)" > notes.md
+          gh release create "$v" GTA-Hotkey-Manager.zip --title "GTA Hotkey Manager ${v#v}" --notes-file notes.md --target "$GITHUB_SHA"
