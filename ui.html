@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>GTA Hotkey Manager</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%272%27 width=%2728%27 height=%2728%27 rx=%277%27 fill=%27%234be03a%27/%3E%3Cpath d=%27M10 8v16M22 8v16M10 16h12%27 stroke=%27%23061204%27 stroke-width=%274%27/%3E%3C/svg%3E"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0b0d0b;--panel:#131613;--raise:#1b1f1b;--line:#2a302a;--text:#e9eee9;--dim:#9aa59a;--green:#4be03a;--green-ink:#061204;--red:#ff6b5e;--amber:#f2b84b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--green)}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--green);border-color:var(--green);color:var(--green-ink);font-weight:600}
+button.go:hover:not(:disabled){filter:brightness(1.1)}
+button.risk{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+input[type=text],select{background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+header{padding:14px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0 auto 0 0;font-weight:600}
+header select{max-width:430px;flex:0 1 auto}
+.tools{padding:12px 20px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.tools input[type=text]{width:220px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:none;color:var(--dim)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--text);box-shadow:inset 0 -2px var(--green)}
+.seg b{font-weight:600;margin-left:5px}
+.seg .bad b{color:var(--red)}
+label.chk{display:flex;gap:6px;align-items:center;color:var(--dim);cursor:pointer}
+input[type=checkbox]{accent-color:var(--green)}
+#warn{margin:0 20px 12px;padding:9px 14px;border:1px solid var(--amber);border-radius:6px;color:var(--amber);display:flex;gap:12px;align-items:center;justify-content:space-between}
+main{flex:1;overflow:auto;padding:0 20px 24px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
+section h2{font-size:15px;margin:0;padding:10px 14px;display:flex;gap:10px;align-items:baseline;font-weight:600}
+section h2 span{font-weight:400;font-size:13px;color:var(--dim)}
+.row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,auto) minmax(0,1.5fr) 92px;gap:14px;align-items:center;padding:7px 14px;border-top:1px solid var(--line)}
+.row.off{color:var(--dim)}
+.keys{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+kbd{font:600 13px "Segoe UI",system-ui,sans-serif;background:var(--raise);border:1px solid #3a423a;border-bottom-width:3px;border-radius:5px;padding:2px 9px;white-space:nowrap}
+kbd.none{border-style:dashed;border-bottom-width:1px;color:var(--dim);font-weight:400;background:none}
+kbd.clash{border-color:var(--red);color:var(--red)}
+kbd.new{border-color:var(--green);color:var(--green)}
+.info{font-size:13px;color:var(--dim)}
+.info .clash{color:var(--red)}.info .maybe{color:var(--amber)}.info .new{color:var(--green)}
+.info div+div{margin-top:2px}
+.row button{justify-self:end;padding:4px 12px}
+.empty{padding:48px 20px;text-align:center;color:var(--dim)}
+footer{border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center;background:var(--panel);flex-wrap:wrap}
+footer .state{margin-right:auto}
+dialog{background:var(--panel);color:var(--text);border:1px solid #3a423a;border-radius:10px;padding:20px;width:min(520px,92vw);max-height:86vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h3{margin:0 0 4px;font-size:17px}
+dialog p{margin:8px 0;color:var(--dim)}
+.slot{display:flex;gap:8px;align-items:center;margin-top:10px}
+.catch{flex:1;text-align:center;padding:16px;border:1px dashed #4a544a;background:var(--bg);font-weight:600;font-size:16px;white-space:normal}
+.catch.on{border-color:var(--green);color:var(--green)}
+.pick{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap;color:var(--dim)}
+.err{color:var(--red);margin-top:10px;min-height:1.4em}
+.err.warn{color:var(--amber)}.err.ok{color:var(--green)}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.list{margin:10px 0;padding:0;list-style:none;border:1px solid var(--line);border-radius:6px;max-height:38vh;overflow:auto}
+.list li{padding:7px 12px;overflow-wrap:anywhere}.list li+li{border-top:1px solid var(--line)}
+.list .to{color:var(--green);font-weight:600}
+#setup{padding-top:28px}
+#setup>div{max-width:760px;margin:0 auto}
+#setup h2{font-size:22px;margin:0 0 6px;font-weight:600}
+#setup p{color:var(--dim);margin:0 0 18px;max-width:62ch}
+.place{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 14px}
+.place+.place{border-top:1px solid var(--line)}
+.place b{font-weight:600}
+.path{overflow-wrap:anywhere}.path.no{color:var(--amber)}
+.place small{grid-column:2;color:var(--dim);font-size:13px}
+.place .do{display:flex;gap:8px;grid-row:1;grid-column:3}
+.end{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.end span{margin-right:auto;color:var(--dim)}
+.crumb{display:flex;gap:8px;margin-top:12px}.crumb input{flex:1}
+.dirs{border:1px solid var(--line);border-radius:6px;margin-top:8px;height:260px;overflow:auto}
+.dirs button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:7px 12px;white-space:normal;overflow-wrap:anywhere}
+.dirs button:hover{background:var(--raise)}
+.dirs div{padding:12px;color:var(--dim)}
+#toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--raise);border:1px solid var(--green);border-radius:6px;padding:9px 16px;max-width:80vw}
+#toast.bad{border-color:var(--red)}
+[hidden]{display:none!important}
+@media(max-width:760px){.row{grid-template-columns:1fr auto;gap:6px 12px}.info{grid-column:1/-1;grid-row:2}.row button{grid-column:2;grid-row:1}.keys{grid-column:1/-1;grid-row:3}.place{grid-template-columns:1fr auto}.place .path,.place small{grid-column:1/-1}.place .do{grid-column:2}}
+</style></head><body>
+<header><h1>GTA Hotkey Manager</h1><select id="root" aria-label="Launcher folder"></select><button id="folder">Folders</button><button id="scan">Scan again</button></header>
+<div class="tools"><input type="text" id="q" placeholder="Search a mod, action or key" aria-label="Search">
+<div class="seg" id="view"><button data-v="all">All</button><button data-v="clash" class="bad">Clashes<b></b></button><button data-v="changed">Changed<b></b></button></div>
+<div class="seg" id="loader"><button data-v="">Everything</button><button data-v="VODKA">VODKA</button><button data-v="Vice">Vice</button><button data-v="BBC">BBC</button></div>
+<label class="chk"><input type="checkbox" id="game">Game controls</label><label class="chk"><input type="checkbox" id="off">Switched-off mods</label></div>
+<div id="warn" hidden><span></span><button id="recheck">Check again</button></div>
+<main id="main"></main><main id="setup" hidden></main>
+<footer><span class="state" id="state"></span><button id="backups">Open backups</button><button id="undo">Undo last save</button><button id="revert" class="risk">Revert everything</button><button id="discard">Discard</button><button id="save" class="go">Save changes</button></footer>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+const T=new URLSearchParams(location.search).get('t'),$=s=>document.querySelector(s);
+let D={bindings:[],codecs:{},names:{},roots:[]},edits=new Map(),view='all',loader='',tt,setup=false,busy=false;
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='class')e.className=v;else if(a.startsWith('on'))e.addEventListener(a.slice(2),v);else if(a in e)e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null));return e};
+async function api(p,body){let r;try{r=await fetch('/api/'+p,{method:'POST',headers:{'X-Token':T},body:JSON.stringify(body||{})})}catch{throw Error('The program has stopped. Close this window and open it again.')}
+ const j=await r.json();if(!r.ok)throw Error(j.error);D=j;return j}
+function toast(s,bad){const t=$('#toast');t.textContent=s;t.className=bad?'bad':'';t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,bad?9000:4500)}
+const name=c=>(c.m&1?'Ctrl + ':'')+(c.m&2?'Alt + ':'')+(c.m&4?'Shift + ':'')+(D.names[c.k]||'Key '+c.k),names=cs=>cs&&cs.length?cs.map(name).join(' or '):'None';
+const cur=b=>edits.has(b.id)?edits.get(b.id):(b.combos||[]),same=(a,b)=>JSON.stringify(a||[])===JSON.stringify(b||[]);
+// Two always-listening keys on one key clash. An always-listening key on a key that is only used at times may get in the way.
+function clashes(){const by={},out={};for(const b of D.bindings){if(b.off)continue;for(const c of cur(b))(by[c.m+'_'+c.k]??=[]).push(b)}
+ for(const g of Object.values(by))for(const a of g)for(const b of g){if(a===b||(a.scope!=='global'&&b.scope!=='global'))continue;
+  if(a.mod===b.mod&&!(a.scope==='global'&&b.scope==='global'))continue;const l=out[a.id]??=[];if(!l.some(x=>x.b===b))l.push({b,hard:a.scope==='global'&&b.scope==='global'})}return out}
+function start(){const s=$('#setup'),root=D.root,mods=new Set(D.bindings.map(b=>b.mod).filter(m=>m!=='Game controls'));
+ const search=el('button',{disabled:busy,onclick:run(async()=>{busy=true;render();try{const r=await api('search');toast(r.searched?r.searched+(r.searched===1?' launcher':' launchers')+' found on this PC.':'No launcher found on this PC. Pick its folder yourself.',!r.searched)}finally{busy=false}render()})},busy?'Searching…':'Search this PC');
+ const rows=(root?D.places:[{key:'root',label:'Launcher',path:'',help:'The folder with vodka.exe, victory.exe or larp.exe in it.'}]).map(p=>el('div',{class:'place'},el('b',{},p.label),
+  p.key==='root'&&D.roots.length>1?el('select',{'aria-label':'Launcher',onchange:e=>run(async()=>{await api('place',{key:'root',path:e.target.value});render()})()},...D.roots.map(r=>el('option',{value:r,selected:r===root},r))):el('span',{class:'path'+(p.ok?'':' no')},p.path&&p.ok?p.path:p.path?p.path+' (nothing there)':'Not found'),
+  el('div',{class:'do'},p.own?el('button',{onclick:run(async()=>{await api('place',{key:p.key,path:''});render()})},'Reset'):null,el('button',{'aria-label':'Change '+p.label+' folder',onclick:()=>pickDir(p)},p.ok?'Change':'Pick folder')),el('small',{},p.help)));
+ s.replaceChildren(el('div',{},el('h2',{},root?'Is this your setup?':'Where is your launcher?'),el('p',{},root?'These folders were found on this PC. If they look right, carry on. You can come back here with Folders at the top.':'It wasn’t found automatically. Search this PC, which can take a minute, or pick the folder yourself.'),
+  el('section',{},...rows),D.exe&&D.exe!=='vodka.exe'?el('p',{},'Mod keys work with this launcher too, but the keys built into '+D.exe+' itself aren’t listed.'):null,
+  el('div',{class:'end'},el('span',{},root?(mods.size?D.bindings.length+' hotkeys in '+mods.size+(mods.size===1?' place':' mods and programs'):'No hotkeys found here yet'):''),search,el('button',{class:'go',disabled:!root||busy,onclick:run(async()=>{await api('ready');setup=false;render()})},'Show my hotkeys'))))}
+async function pickDir(p){const want={root:/^(vodka|victory|larp)\.exe$/i,controls:/^bindings\.ini$/i,settings:/^settings\.ini$/i}[p.key];let at='';const list=el('div',{class:'dirs'}),box=el('input',{type:'text','aria-label':'Folder path',placeholder:'Pick a folder below, or paste its path'}),err=el('div',{class:'err'}),up=el('button',{onclick:()=>go(upTo)},'Up'),use=el('button',{class:'go',onclick:async()=>{try{await api('place',{key:p.key,path:box.value});shut();render()}catch(e){err.className='err';err.textContent=e.message[0].toUpperCase()+e.message.slice(1)+'.'}}},'Use this folder');let upTo='';
+ async function go(path){const r=await(await fetch('/api/dir',{method:'POST',headers:{'X-Token':T},body:JSON.stringify({path})})).json();at=box.value=r.path;upTo=r.up;up.disabled=!r.path;const hit=want&&r.marks.find(x=>want.test(x));err.className='err'+(hit?' ok':'');err.textContent=r.error||(hit?hit+' is in this folder.':'');
+  list.replaceChildren(...(r.dirs.length?r.dirs.map(d=>el('button',{onclick:()=>go(d.path)},d.name)):[el('div',{},'No folders in here.')]));list.scrollTop=0;use.disabled=!r.path}
+ box.addEventListener('keydown',e=>{if(e.key==='Enter')go(box.value)});box.addEventListener('input',()=>use.disabled=!box.value.trim());
+ open(el('h3',{},'Pick the '+p.label.toLowerCase().replace('vodka','VODKA')+' folder'),el('p',{},p.help),el('div',{class:'crumb'},up,box),list,err,el('div',{class:'acts'},el('button',{onclick:shut},'Cancel'),use));go(p.ok?p.path:'')}
+function render(){for(const x of['.tools','#main','footer'])$(x).hidden=setup;$('#setup').hidden=!setup;$('#folder').hidden=$('#scan').hidden=setup;if(setup){$('#root').hidden=$('#warn').hidden=true;start();return}list()}
+function list(){const C=clashes(),q=$('#q').value.trim().toLowerCase(),m=$('#main'),groups=new Map();
+ const hard=id=>(C[id]||[]).some(x=>x.hard),nc=D.bindings.filter(b=>hard(b.id)).length,nch=D.bindings.filter(b=>b.changed||edits.has(b.id)).length;
+ for(const b of $('#view').children){b.setAttribute('aria-pressed',b.dataset.v===view);const n=b.querySelector('b');if(n)n.textContent=b.dataset.v==='clash'?nc:nch}
+ for(const b of $('#loader').children)b.setAttribute('aria-pressed',b.dataset.v===loader);
+ for(const b of D.bindings){if(loader&&b.loader!==loader)continue;if(view==='clash'&&!hard(b.id))continue;if(view==='changed'&&!b.changed&&!edits.has(b.id))continue;
+  if(view==='all'){if(b.off&&!$('#off').checked&&!q)continue;if(b.scope==='game'&&!$('#game').checked&&!q)continue}
+  if(q&&!(b.mod+' '+b.action+' '+names(cur(b))).toLowerCase().includes(q))continue;
+  if(!groups.has(b.mod))groups.set(b.mod,[]);groups.get(b.mod).push(b)}
+ const top=m.scrollTop;m.textContent='';
+ for(const[mod,l]of groups){const off=l.every(b=>b.off)?l[0].off:'';const s=el('section',{},el('h2',{},mod,el('span',{},[l[0].loader==='Vice'?'ViceHook / VISE':l[0].loader===mod?'':l[0].loader,off].filter(Boolean).join(' · '))));
+  for(const b of l){const ed=edits.has(b.id),cs=cur(b),cl=C[b.id]||[],keys=el('div',{class:'keys'}),info=el('div',{class:'info'});
+   if(cs.length)cs.forEach(c=>keys.append(el('kbd',{class:ed?'new':cl.some(x=>x.hard&&cur(x.b).some(y=>y.k===c.k&&y.m===c.m))?'clash':''},name(c))));else keys.append(el('kbd',{class:'none'},'None'));
+   const say=(h,t)=>{const x=cl.filter(y=>y.hard===h);if(!x.length)return;info.append(el('div',{class:h?'clash':'maybe'},t+x.slice(0,3).map(y=>y.b.mod+' ('+y.b.action.toLowerCase()+')').join(', ')+(x.length>3?' and '+(x.length-3)+' more':'')))};
+   if(ed)info.append(el('div',{class:'new'},'Not saved yet. Was '+names(b.combos)));else if(b.changed)info.append(el('div',{},'Originally '+b.original));
+   say(true,'Same key as ');say(false,'May get in the way of ');
+   if(b.off&&!off)info.append(el('div',{},b.off));if(b.fixed)info.append(el('div',{},b.fixed));else if(b.auto&&cs.length&&!ed)info.append(el('div',{},'Default key'));
+   s.append(el('div',{class:'row'+(b.off?' off':'')},el('div',{},b.action),keys,info,b.fixed?el('span'):el('button',{onclick:()=>change(b),'aria-label':'Change '+b.mod+' '+b.action},'Change')))}
+  m.append(s)}
+ if(!groups.size)m.append(el('div',{class:'empty'},!D.root?'No launcher found. Use Folders to pick it.':view==='clash'?'No clashes. Every key does one thing.':view==='changed'?'You haven’t changed any keys.':q?'Nothing matches that search.':'No mods with hotkeys were found in this folder.'));
+ m.scrollTop=top;
+ $('#root').replaceChildren(...(D.roots||[]).map(r=>el('option',{value:r,selected:r===D.root},r)));$('#root').hidden=D.roots.length<2;
+ $('#warn').hidden=!D.running;$('#warn span').textContent=D.running+' is running. You can look around, but close the game and its launcher before saving.';
+ const n=edits.size;$('#state').textContent=n?n+(n===1?' change':' changes')+' not saved':'';$('#save').disabled=!n||!!D.running;$('#discard').hidden=!n;$('#undo').disabled=!D.saves||!!D.running||!!n;$('#revert').disabled=!D.changed||!!D.running||!!n}
+const dlg=$('#dlg');let onkey=null;
+function open(...k){dlg.replaceChildren(...k);if(!dlg.open)dlg.showModal()}
+const shut=()=>{onkey=null;dlg.close()};dlg.addEventListener('close',()=>onkey=null);
+const NUM={Numpad0:96,Numpad1:97,Numpad2:98,Numpad3:99,Numpad4:100,Numpad5:101,Numpad6:102,Numpad7:103,Numpad8:104,Numpad9:105,NumpadMultiply:106,NumpadAdd:107,NumpadSubtract:109,NumpadDecimal:110,NumpadDivide:111};
+function change(b){const c=D.codecs[b.codec],slots=cur(b).map(x=>({...x}));if(!slots.length)slots.push(null);let act=0,wait=true;
+ const err=el('div',{class:'err'}),box=el('div');
+ const why=v=>c.not[v]||(c.allowed.includes(v)?'':'This mod doesn’t accept '+(D.names[v]||'that key')+'.');
+ function set(k,m){if(!c.mods)m=0;const w=why(k);if(w){err.className='err';err.textContent=(D.names[k]||'That key')+' can’t be used here. '+w;return}slots[act]={m,k};wait=false;draw();test()}
+ function test(){const got=slots.filter(Boolean),keep=edits.get(b.id),had=edits.has(b.id);edits.set(b.id,got);const l=clashes()[b.id]||[];had?edits.set(b.id,keep):edits.delete(b.id);
+  const h=l.filter(x=>x.hard);err.className='err'+(h.length?'':' warn');err.textContent=l.length&&!b.off?(h.length?'Already used by ':'May get in the way of ')+(h.length?h:l).slice(0,3).map(x=>x.b.mod+' ('+x.b.action.toLowerCase()+')').join(', ')+'.':''}
+ function draw(){box.replaceChildren(...slots.map((s,i)=>el('div',{class:'slot'},el('button',{class:'catch'+(i===act&&wait?' on':''),onclick:()=>{act=i;wait=true;draw()}},i===act&&wait?'Press a key'+(c.mods?' or combination':''):s?name(s):'No key'),
+   slots.length>1?el('button',{onclick:()=>{slots.splice(i,1);act=0;wait=false;draw();test()}},'Remove'):null)));
+  const s=slots[act],sel=el('select',{'aria-label':'Pick from a list',onchange:e=>{if(e.target.value)set(+e.target.value,s?s.m:0)}},el('option',{value:''},'Pick from a list'),...c.allowed.map(k=>el('option',{value:k,selected:!!s&&s.k===k&&!wait},D.names[k])));
+  const p=el('div',{class:'pick'},sel);if(c.mods)for(const[n,bit]of[['Ctrl',1],['Alt',2],['Shift',4]])p.append(el('label',{class:'chk'},el('input',{type:'checkbox',checked:!!s&&!!(s.m&bit),disabled:!s,onchange:()=>{s.m^=bit;draw();test()}}),n));
+  if(slots.length<c.max)p.append(el('button',{onclick:()=>{slots.push(null);act=slots.length-1;wait=true;draw()}},'Add another key'));box.append(p)}
+ draw();
+ open(el('h3',{},b.action),el('p',{},b.mod+(b.note?'. '+b.note:'')),box,err,el('div',{class:'acts'},c.none?el('button',{onclick:()=>done([])},'Use no key'):null,b.changed||edits.has(b.id)?el('button',{onclick:()=>{edits.delete(b.id);shut();render()}},'Keep as it was'):null,el('button',{onclick:shut},'Cancel'),el('button',{class:'go',onclick:()=>done(slots.filter(Boolean))},'Use this key')));
+ function done(v){if(!v.length&&!c.none){err.className='err';err.textContent='Choose a key first.';return}v=v.filter((x,i)=>v.findIndex(y=>same(x,y))===i);same(v,b.combos)?edits.delete(b.id):edits.set(b.id,v);shut();render()}
+ onkey=e=>{if(!wait)return;if(e.type==='keydown'){if(e.code==='Escape'){shut();e.preventDefault();return}
+   const k=NUM[e.code]||e.keyCode;e.preventDefault();if(c.mods&&[16,17,18].includes(k))return;if(e.repeat)return;set(k,(e.ctrlKey?1:0)|(e.altKey?2:0)|(e.shiftKey?4:0))}
+  else if(e.type==='keyup'){const k=e.keyCode;if(c.mods&&[16,17,18].includes(k)){set(k,0);e.preventDefault()}}
+  else if(e.button&&e.target.closest('.catch')){e.preventDefault();set([1,4,2,5,6][e.button],0)}}}
+for(const t of['keydown','keyup','mousedown'])addEventListener(t,e=>onkey&&onkey(e),true);
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mouseup',e=>{if(e.button>2)e.preventDefault()});
+const run=f=>async()=>{try{await f()}catch(e){toast(e.message,true);try{const k=await api('scan')}catch{}render()}};
+function ask(title,body,label,go,cls='go'){open(el('h3',{},title),...body,el('div',{class:'acts'},el('button',{onclick:shut},'Cancel'),el('button',{class:cls,onclick:()=>{shut();run(go)()}},label)))}
+const li=(...k)=>el('li',{},...k);
+function review(){const l=D.bindings.filter(b=>edits.has(b.id)),C=clashes(),bad=l.filter(b=>(C[b.id]||[]).some(x=>x.hard)).length;
+ ask('Save these changes?',[el('ul',{class:'list'},...l.map(b=>li(b.mod+': '+b.action,el('br'),names(b.combos)+' → ',el('span',{class:'to'},names(cur(b)))))),bad?el('p',{},bad+' of these still share a key with another mod.'):null,el('p',{},'Each file is backed up first. The new keys work the next time you start the game.')].filter(Boolean),'Save',
+ async()=>{const ch=l.map(b=>({id:b.id,combos:cur(b),was:b.raw}));await api('save',{changes:ch});edits.clear();render();toast('Saved. Start the game to use the new keys.')})}
+$('#save').onclick=()=>D.allowed?review():ask('Allow saving on this PC?',[el('p',{},'Nothing has been changed so far. If you allow it, this tool can change key settings in the mod files in these folders:'),el('ul',{class:'list'},...D.dirs.map(d=>li(d))),el('p',{},'It keeps your settings, the undo history and backups here:'),el('ul',{class:'list'},li(D.dataDir))],'Allow',async()=>{await api('allow');review()});
+$('#undo').onclick=()=>ask('Undo the last save?',[el('p',{},'The keys from your last save go back to what they were before it.')],'Undo',async()=>{const r=await api('undo');render();told(r,'Last save undone.')});
+$('#revert').onclick=()=>ask('Revert everything?',[el('p',{},'Every key you changed with this tool goes back to what it was before you first used it. Other settings in those files stay as they are.'),el('ul',{class:'list'},...D.history.map(x=>{const b=D.bindings.find(y=>y.id===x.id);return li(x.mod+': '+x.action,el('br'),b?names(b.combos)+' → ':x.file+' → ',el('span',{class:'to'},x.shown))}))],'Revert everything',async()=>{const r=await api('revert');render();told(r,'All keys are back to the originals.')},'risk');
+const told=(r,s)=>r.skipped&&r.skipped.length?toast(s+' Left alone because the mod was updated since: '+r.skipped.join(', '),true):toast(s);
+$('#discard').onclick=()=>{edits.clear();render()};
+$('#backups').onclick=run(()=>api('backups'));
+const leave=f=>()=>edits.size?ask('Leave without saving?',[el('p',{},'The changes you haven’t saved will be lost.')],'Leave',async()=>{edits.clear();await f()}):run(f)();
+$('#scan').onclick=leave(async()=>{await api('scan');render()});$('#recheck').onclick=run(async()=>{await api('scan');render()});
+$('#root').onchange=e=>{const v=e.target.value;leave(async()=>{await api('place',{key:'root',path:v});render()})();render()};
+$('#folder').onclick=leave(async()=>{setup=true;await api('scan');render()});
+$('#q').oninput=$('#game').onchange=$('#off').onchange=render;
+$('#view').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
+$('#loader').onclick=e=>{const b=e.target.closest('button');if(b){loader=b.dataset.v;render()}};
+new EventSource('/alive?t='+T);
+run(async()=>{await api('scan');setup=!D.ready||!D.root;render()})();
+</script></body></html>
