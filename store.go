@@ -33,11 +33,13 @@ type Save struct {
 }
 type State struct {
 	Allowed bool                         `json:"allowed"`
+	Own     bool                         `json:"own,omitempty"` // may keep its own settings, but not change mods
 	Root    string                       `json:"root"`
 	Ready   bool                         `json:"ready"`            // the folders were looked at and found right
 	Places  map[string]map[string]string `json:"places,omitempty"` // folders picked by hand, per launcher
 	Entries map[string]*Entry            `json:"entries"`
 	Saves   []Save                       `json:"saves"`
+	Prefs   Prefs                        `json:"prefs"`
 }
 
 func dataDir() string {
@@ -69,10 +71,11 @@ func (st *State) fix() {
 	if st.Places == nil {
 		st.Places = map[string]map[string]string{}
 	}
+	st.Prefs.fix()
 }
 
 func (st *State) save() error {
-	if !st.Allowed {
+	if !st.Allowed && !st.Own {
 		return errors.New("saving hasn't been allowed yet")
 	}
 	if err := os.MkdirAll(dataDir(), 0o755); err != nil {
@@ -172,6 +175,9 @@ type Change struct {
 }
 
 func (st *State) change(list []*Binding, cs []Change) error {
+	if !st.Allowed {
+		return errors.New("saving hasn't been allowed yet")
+	}
 	by := map[string]*Binding{}
 	for _, b := range list {
 		by[b.ID] = b

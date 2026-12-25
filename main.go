@@ -17,7 +17,10 @@ import (
 	"time"
 )
 
-const version = "1.1"
+const (
+	appName = "GTA VI Hotkey Manager"
+	version = "2.0"
+)
 
 //go:embed ui.html
 var page string
@@ -33,6 +36,10 @@ type app struct {
 	conns  int
 	last   time.Time
 	opened bool
+	taken  bool // another program has the Most Wanted hotkey
+	told   bool // the message about staying ready was shown
+	stop   bool
+	url    string
 }
 
 func (a *app) rescan() {
@@ -95,7 +102,8 @@ func (a *app) view(extra map[string]any) map[string]any {
 	}
 	sort.Slice(hist, func(i, j int) bool { return hist[i]["id"] < hist[j]["id"] })
 	m := map[string]any{"version": version, "bindings": list, "codecs": cds, "names": display, "root": a.in.Root, "roots": roots, "allowed": a.st.Allowed,
-		"dataDir": dataDir(), "dirs": dirs, "running": runningGame(), "places": places, "ready": a.st.Ready, "history": hist, "exe": a.in.Exe, "changed": len(a.st.Entries), "saves": len(a.st.Saves)}
+		"dataDir": dataDir(), "dirs": dirs, "running": runningGame(), "places": places, "ready": a.st.Ready, "history": hist, "exe": a.in.Exe, "changed": len(a.st.Entries), "saves": len(a.st.Saves),
+		"prefs": a.st.Prefs, "own": a.st.Own || a.st.Allowed, "taken": a.taken, "showing": overlayVisible()}
 	for k, v := range extra {
 		m[k] = v
 	}
@@ -194,7 +202,7 @@ func (a *app) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != a.host || r.URL.Query().Get("t") != a.token {
-			http.Error(w, "Open GTA Hotkey Manager.exe instead.", http.StatusForbidden)
+			http.Error(w, "Open "+appName+".exe instead.", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -286,14 +294,14 @@ func (a *app) routes() http.Handler {
 			return nil, errors.New("bad request")
 		}
 		a.rescan()
-		if a.st.Allowed {
+		if a.st.Allowed || a.st.Own {
 			return nil, a.st.save()
 		}
 		return nil, nil
 	}))
 	mux.HandleFunc("POST /api/ready", a.guard(func(r *http.Request) (map[string]any, error) {
 		a.st.Ready, a.st.Root = true, a.in.Root
-		if a.st.Allowed {
+		if a.st.Allowed || a.st.Own {
 			return nil, a.st.save()
 		}
 		return nil, nil
@@ -370,12 +378,15 @@ func (a *app) routes() http.Handler {
 		openFolder(d)
 		return nil, nil
 	}))
+	a.wanted(mux)
 	return mux
 }
 
 func main() {
 	if !firstInstance() {
-		message("GTA Hotkey Manager is already open.")
+		if !wakeOther() {
+			message(appName + " is already open.")
+		}
 		return
 	}
 	a := &app{st: loadState(), last: time.Now()}
@@ -393,22 +404,53 @@ func main() {
 		return
 	}
 	a.host = ln.Addr().String()
-	url := "http://" + a.host + "/?t=" + a.token
+	a.url = "http://" + a.host + "/?t=" + a.token
 	go http.Serve(ln, a.routes())
+	over := startOverlay(a.toggle, a.open, a.quit)
+	a.mu.Lock()
+	a.taken = !over || !setHotkey(a.st.Prefs.Hotkey)
+	a.mu.Unlock()
+	defer stopOverlay()
 	if os.Getenv("HKM_TEST") != "" {
-		fmt.Println(url)
-	} else if err := openWindow(url); err != nil {
+		fmt.Println(a.url)
+	} else if err := openWindow(a.url); err != nil {
 		message("The window couldn't be opened: " + err.Error())
 		return
 	}
 	for {
 		time.Sleep(time.Second)
 		a.mu.Lock()
-		gone := a.conns == 0 && ((a.opened && time.Since(a.last) > 4*time.Second) || (!a.opened && time.Since(a.last) > 90*time.Second))
+		end, clean, tell := a.tick(over)
 		a.mu.Unlock()
-		if gone {
+		if tell {
+			stillHere()
+		}
+		if clean {
 			cleanWindow()
+		}
+		if end {
 			return
 		}
 	}
+}
+
+// tick decides once a second whether the program goes on: end it, tidy up after a closed window, tell the person it stays.
+func (a *app) tick(over bool) (end, clean, tell bool) {
+	if a.stop {
+		return true, true, false
+	}
+	idle := time.Since(a.last)
+	if a.conns > 0 || (a.opened && idle < 4*time.Second) {
+		return
+	}
+	stay := over && !a.taken && !a.st.Prefs.Leave && len(a.st.Prefs.Favorites) > 0
+	if !a.opened { // no window: either it never came up, or the program is waiting for the hotkey
+		return !stay && idle > 90*time.Second, false, false
+	}
+	a.opened = false
+	if !stay {
+		return true, true, false
+	}
+	tell, a.told = !a.told, true
+	return false, true, tell
 }

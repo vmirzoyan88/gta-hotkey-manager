@@ -17,12 +17,26 @@ type rect struct {
 }
 
 var shapes = []rect{
-	{40, 40, 984, 984, 210, color.NRGBA{11, 13, 11, 255}},
-	{120, 110, 904, 850, 150, color.NRGBA{28, 120, 20, 255}},
-	{120, 90, 904, 790, 150, color.NRGBA{75, 224, 58, 255}},
-	{320, 240, 410, 640, 20, color.NRGBA{6, 18, 4, 255}},
-	{624, 240, 714, 640, 20, color.NRGBA{6, 18, 4, 255}},
-	{330, 395, 700, 485, 10, color.NRGBA{6, 18, 4, 255}},
+	{40, 40, 984, 984, 210, color.NRGBA{12, 11, 10, 255}},
+	{110, 110, 914, 870, 160, color.NRGBA{168, 70, 8, 255}},
+	{110, 90, 914, 810, 160, color.NRGBA{249, 115, 22, 255}},
+}
+
+var (
+	ink  = color.NRGBA{20, 9, 0, 255}
+	star = [][2]float64{{12, 1.8}, {15.1, 8.4}, {22.3, 9.3}, {17, 14.3}, {18.4, 21.4}, {12, 17.9}, {5.6, 21.4}, {7, 14.3}, {1.7, 9.3}, {8.9, 8.4}}
+)
+
+func inStar(x, y float64) bool {
+	x, y = (x-512)/23+12, (y-448)/23+12
+	in := false
+	for i, a := range star {
+		b := star[(i+1)%len(star)]
+		if (a[1] > y) != (b[1] > y) && x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0] {
+			in = !in
+		}
+	}
+	return in
 }
 
 func (s rect) has(x, y float64) bool {
@@ -43,6 +57,10 @@ func draw(size int) []byte {
 			for i := range n * n {
 				x := (float64(px) + (float64(i%n)+.5)/n) * 1024 / float64(size)
 				y := (float64(py) + (float64(i/n)+.5)/n) * 1024 / float64(size)
+				if inStar(x, y) {
+					r, g, b, a = r+int(ink.R), g+int(ink.G), b+int(ink.B), a+1
+					continue
+				}
 				for k := len(shapes) - 1; k >= 0; k-- {
 					if s := shapes[k]; s.has(x, y) {
 						r, g, b, a = r+int(s.c.R), g+int(s.c.G), b+int(s.c.B), a+1

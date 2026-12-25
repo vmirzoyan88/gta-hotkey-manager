@@ -18,17 +18,12 @@ var (
 	profile  string
 )
 
-func u16(s string) uintptr {
-	p, _ := syscall.UTF16PtrFromString(s)
-	return uintptr(unsafe.Pointer(p))
-}
-
 func message(s string) {
-	user32.NewProc("MessageBoxW").Call(0, u16(s), u16("GTA Hotkey Manager"), 0x40)
+	user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(str16(s))), uintptr(unsafe.Pointer(str16(appName))), 0x40)
 }
 
 func firstInstance() bool {
-	_, _, e := kernel32.NewProc("CreateMutexW").Call(0, 0, u16("GTAHotkeyManager_Running"))
+	_, _, e := kernel32.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(str16("GTAHotkeyManager_Running"))))
 	return e != syscall.ERROR_ALREADY_EXISTS
 }
 
@@ -38,7 +33,7 @@ func drives() []string {
 	for i := 0; i < 26; i++ {
 		if n&(1<<i) != 0 {
 			d := string(rune('A'+i)) + `:\`
-			if t, _, _ := kernel32.NewProc("GetDriveTypeW").Call(u16(d)); t == 3 { // fixed disks only
+			if t, _, _ := kernel32.NewProc("GetDriveTypeW").Call(uintptr(unsafe.Pointer(str16(d)))); t == 3 { // fixed disks only
 				out = append(out, d)
 			}
 		}
@@ -66,7 +61,7 @@ func runningGame() string {
 }
 
 func shellOpen(s string) error {
-	r, _, _ := shell32.NewProc("ShellExecuteW").Call(0, u16("open"), u16(s), 0, 0, 1)
+	r, _, _ := shell32.NewProc("ShellExecuteW").Call(0, uintptr(unsafe.Pointer(str16("open"))), uintptr(unsafe.Pointer(str16(s))), 0, 0, 1)
 	if r <= 32 {
 		return errors.New("Windows couldn't open it")
 	}
@@ -87,8 +82,11 @@ func openWindow(url string) error {
 			if err != nil {
 				return err
 			}
-			c := exec.Command(x, "--app="+url, "--user-data-dir="+d, "--window-size=1180,860", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--disable-background-mode")
+			c := exec.Command(x, "--app="+url, "--user-data-dir="+d, "--window-size=1280,900", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--disable-background-mode")
 			if c.Start() == nil {
+				if profile != "" { // the last window's folder
+					go drop(profile)
+				}
 				profile = d
 				go c.Wait()
 				return nil
@@ -100,7 +98,14 @@ func openWindow(url string) error {
 }
 
 func cleanWindow() {
-	for i := 0; profile != "" && i < 10 && os.RemoveAll(profile) != nil; i++ {
+	if profile != "" {
+		drop(profile)
+		profile = ""
+	}
+}
+
+func drop(d string) {
+	for i := 0; i < 10 && os.RemoveAll(d) != nil; i++ {
 		time.Sleep(500 * time.Millisecond)
 	}
 }
